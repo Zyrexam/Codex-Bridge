@@ -8,12 +8,13 @@ codex-bridge is a desktop app and command-line tool built around a local proxy. 
 
 - Connects any OpenAI-compatible endpoint with `api: chat` or `api: responses`.
 - Adds external models to Codex's picker next to your subscription models.
-- Manages provider keys, models, Codex sync, and proxy settings from a local web interface.
+- Manages provider keys, models, Codex sync, and proxy settings from the desktop app.
 - Keeps the proxy on loopback with a random local token.
 - Preserves unrelated Codex settings when it syncs.
 
 ## Requirements
 
+- Windows, macOS, or Linux.
 - Codex CLI on `PATH`. The bundled model catalog command requires Codex 0.164.0 or newer.
 - A ChatGPT login for subscription models. External models work without one.
 - Node.js 22 or newer when running from source or using the CLI. The packaged desktop app includes its runtime.
@@ -42,7 +43,7 @@ npm install -g .
 
 Start the desktop app. It opens the bridge window and stays available in the system tray. In the window:
 
-1. Enter a provider base URL and API key, then fetch the provider's models.
+1. Choose a provider, or paste a base URL. Enter an API key, then fetch the models that key can use.
 2. Add the models you want and adjust their settings if needed.
 3. Sync to Codex.
 
@@ -52,7 +53,7 @@ Closing the window does not stop the bridge. Use **Stop bridge and quit** in the
 
 After a sync, reopen Codex with `codex --no-daemon` or use **Sync and restart Codex** in the app to load the new catalog immediately.
 
-Terminal users can run `codex-bridge ui` instead. It starts the proxy and opens the same interface in a browser.
+You can also run `codex-bridge ui`. It starts the proxy and opens the same interface in a browser.
 
 ## The app interface
 
@@ -62,9 +63,11 @@ The desktop window is the main interface. The same page is available at `http://
 | --- | --- |
 | Provider | Choose a built-in provider or a custom base URL, save an API key, fetch that key's model list, forget a saved key |
 | Models | Add selected models, filter the list, choose the API type and context window |
-| Configured models | Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters; remove a model |
+| Configured models | Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters. Remove a model |
 | Status | Sync or unsync Codex, restart the shared Codex server |
 | Proxy | Change the listen address and restart the proxy |
+
+The provider picker covers common gateways, model providers, and local servers. Choose **Custom** to enter any other OpenAI-compatible URL.
 
 The desktop app and `codex-bridge ui` supply the local token. If you open the browser page yourself, paste the token from the file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
 
@@ -132,7 +135,7 @@ models:
 
 `model`, `messages`, `input`, `stream`, and `tools` are controlled by the bridge and cannot be set in `params` or `drop_params`.
 
-When a model has neither `api_key` nor `api_key_env`, the bridge uses the key saved for its `base_url` at `~/.codex-bridge/auth.json`. The web interface writes that file with owner-only permissions.
+When a model has neither `api_key` nor `api_key_env`, the bridge uses the key saved for its `base_url` at `~/.codex-bridge/auth.json`. The app writes that file with owner-only permissions.
 
 ## What sync changes
 
@@ -147,8 +150,8 @@ The first sync saves `config.toml.bridge-backup`. `unsync` restores the provider
 
 - The proxy accepts only loopback listener addresses.
 - Every request needs the 32-byte local token stored beside the config.
-- The web interface rejects cross-origin browser requests.
-- Provider keys live in `~/.codex-bridge/auth.json` or your config, never in the browser UI.
+- The app rejects cross-origin browser requests.
+- Provider keys live in `~/.codex-bridge/auth.json` or your config. They are never returned to the interface.
 - Codex credentials, cookies, and the bridge token are never sent to third-party providers.
 - Provider redirects are not followed.
 - Logs record model, status, and timing. They do not record prompts or keys.

@@ -19,12 +19,17 @@ codex-bridge is a TypeScript/Node.js CLI and local HTTP proxy that lets Codex CL
 | `pnpm build` | Compile `src/` to `dist/` |
 | `pnpm dev -- <command>` | Run the CLI from source with tsx |
 | `node dist/main.js <command>` | Run the compiled CLI |
+| `pnpm desktop` | Build and launch the desktop app |
+| `pnpm desktop:smoke` | Launch the desktop app hidden and exit after load |
+| `pnpm desktop:dist` | Build platform installers with electron-builder |
 
 ## Layout
 
 ```
 src/
-  main.ts                 executable entry point
+  main.ts                 CLI executable entry point
+  desktop/
+    main.ts               Electron entry, window, tray, and bridge ownership
   cli.ts                  argument parsing and command dispatch
   settings.ts             bridge config schema, loading, validation, paths
   credentials.ts          ~/.codex-bridge/auth.json provider key store
@@ -59,11 +64,14 @@ ui/
   index.html              local web interface
   styles.css              interface styling
   app.js                  interface behavior
+assets/
+  icon.png                desktop and tray icon
 test/                     node:test suites for settings, translation, gateway, credentials
 ```
 
 ## Architecture
 
+- `desktop` is the Electron shell. It owns the app lifecycle, tray, and the in-process bridge, and talks to `gateway` and `settings` directly.
 - `gateway` owns HTTP, authentication, translation, and forwarding. It must never import from `service`.
 - `codex` owns every read and write of Codex's own files and process APIs.
 - `service` orchestrates the local proxy process and user-facing commands.

@@ -2,7 +2,7 @@
 
 Use external models alongside your ChatGPT subscription in Codex CLI.
 
-codex-bridge is a local proxy and command-line tool. It registers itself as a Codex model provider, adds your external models to Codex's model picker, and translates API traffic between Codex and your provider. You switch models with `/model` like any built-in model.
+codex-bridge is a desktop app and command-line tool built around a local proxy. It registers itself as a Codex model provider, adds your external models to Codex's model picker, and translates API traffic between Codex and your provider. You switch models with `/model` like any built-in model.
 
 ## What it does
 
@@ -14,25 +14,33 @@ codex-bridge is a local proxy and command-line tool. It registers itself as a Co
 
 ## Requirements
 
-- Node.js 22 or newer.
 - Codex CLI on `PATH`. The bundled model catalog command requires Codex 0.164.0 or newer.
 - A ChatGPT login for subscription models. External models work without one.
+- Node.js 22 or newer when running from source or using the CLI. The packaged desktop app includes its runtime.
 
 ## Install
 
 ```sh
 pnpm install
 pnpm build
+```
+
+Run the desktop app:
+
+```sh
+pnpm desktop        # launch now
+pnpm desktop:dist   # build an installer into release/
+```
+
+Install the CLI:
+
+```sh
 npm install -g .
 ```
 
 ## Quick start
 
-```sh
-codex-bridge ui
-```
-
-The command starts the proxy, opens the web interface, and prints its address. In the interface:
+Start the desktop app. It opens the bridge window and stays available in the system tray. In the window:
 
 1. Enter a provider base URL and API key, then fetch the provider's models.
 2. Add the models you want and adjust their settings if needed.
@@ -40,11 +48,15 @@ The command starts the proxy, opens the web interface, and prints its address. I
 
 Then run `codex`, open `/model`, and pick an external model.
 
-After a sync, reopen Codex with `codex --no-daemon` or use **Sync and restart Codex** in the interface to load the new catalog immediately.
+Closing the window does not stop the bridge. Use **Stop bridge and quit** in the tray menu when you want to end it.
 
-## The web interface
+After a sync, reopen Codex with `codex --no-daemon` or use **Sync and restart Codex** in the app to load the new catalog immediately.
 
-Open it with `codex-bridge ui`, or browse to `http://127.0.0.1:8787/ui` while the proxy runs.
+Terminal users can run `codex-bridge ui` instead. It starts the proxy and opens the same interface in a browser.
+
+## The app interface
+
+The desktop window is the main interface. The same page is available at `http://127.0.0.1:8787/ui` while the proxy runs.
 
 | Area | What you can do |
 | --- | --- |
@@ -54,7 +66,7 @@ Open it with `codex-bridge ui`, or browse to `http://127.0.0.1:8787/ui` while th
 | Status | Sync or unsync Codex, restart the shared Codex server |
 | Proxy | Change the listen address and restart the proxy |
 
-The interface needs the local token. `codex-bridge ui` supplies it. If you open the page yourself, paste the token from the file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
+The desktop app and `codex-bridge ui` supply the local token. If you open the browser page yourself, paste the token from the file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
 
 ## Common commands
 

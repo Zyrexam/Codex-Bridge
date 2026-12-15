@@ -8,6 +8,7 @@ import { BridgeSettings, loadSettings, parseListen } from '../settings.js';
 import { apiError, parseMediaType, readRequest } from './http.js';
 import { forwardRequest } from './passthrough.js';
 import { handleResponses } from './responses.js';
+import { handleUiApi, serveUiAsset } from './ui.js';
 
 export class Bridge {
   private builtins: Set<string> | null = null;
@@ -35,16 +36,21 @@ export class Bridge {
   }
 
   async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    if (request.headers.origin !== undefined) {
+    if (!sameOrigin(request.headers.origin, request.headers.host)) {
       apiError(response, 403, 'browser requests are not allowed');
       return;
     }
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    if ((request.method === 'GET' || request.method === 'HEAD') && serveUiAsset(url.pathname, response)) return;
     const given = request.headers['x-codex-bridge-token'];
     if (typeof given !== 'string' || !tokenMatches(given, this.token)) {
       apiError(response, 401, 'missing or invalid local bridge token; run sync');
       return;
     }
-    const url = new URL(request.url ?? '/', 'http://localhost');
+    if (url.pathname.startsWith('/ui/api/')) {
+      await handleUiApi(this.settingsPath, request, response, url);
+      return;
+    }
     if (url.pathname === '/health' && request.method === 'GET') {
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ service: 'codex-bridge', config: this.settingsPath }));
@@ -118,6 +124,16 @@ export class Bridge {
       }
     }
     await forwardRequest({ request, response, route, body: data, invalidateModels: () => this.invalidateModels() });
+  }
+}
+
+function sameOrigin(origin: string | undefined, host: string | undefined): boolean {
+  if (origin === undefined) return true;
+  if (host === undefined) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
   }
 }
 

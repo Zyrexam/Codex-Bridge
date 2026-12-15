@@ -108,8 +108,21 @@ function renderPresets() {
   const select = byId('provider-preset');
   const current = select.value;
   select.replaceChildren(element('option', { value: '', text: 'Custom' }));
-  for (const preset of state?.presets ?? []) {
-    select.append(element('option', { value: preset.id, text: preset.local ? `${preset.name} (local)` : preset.name }));
+  const groups = [
+    ['gateway', 'Gateways'],
+    ['lab', 'Model providers'],
+    ['local', 'Local servers']
+  ];
+  for (const [category, label] of groups) {
+    const presets = (state?.presets ?? []).filter((preset) => preset.category === category);
+    if (presets.length === 0) continue;
+    select.append(
+      element(
+        'optgroup',
+        { label },
+        presets.map((preset) => element('option', { value: preset.id, text: preset.name }))
+      )
+    );
   }
   select.value = current;
 }

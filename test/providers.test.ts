@@ -10,6 +10,11 @@ test('every provider preset is well formed', () => {
     ids.add(preset.id);
     assert.doesNotThrow(() => cleanBaseUrl(preset.base_url));
     assert.ok(preset.api === 'chat' || preset.api === 'responses');
+    assert.ok(preset.category === 'gateway' || preset.category === 'lab' || preset.category === 'local');
+    if (preset.local === true) {
+      assert.equal(preset.category, 'local');
+      assert.equal(preset.requiresKey, false);
+    }
     assert.match(preset.modelsUrl({ baseUrl: preset.base_url, apiKey: '' }), /\/models$/);
     assert.equal(preset.headers({ baseUrl: preset.base_url, apiKey: '' }).Authorization, undefined);
     if (preset.requiresKey) {
@@ -20,7 +25,11 @@ test('every provider preset is well formed', () => {
   }
   assert.ok(ids.has('openrouter'));
   assert.ok(ids.has('openai'));
+  assert.ok(ids.has('moonshot'));
+  assert.ok(ids.has('zhipu'));
+  assert.ok(ids.has('huggingface'));
   assert.ok(ids.has('ollama'));
+  assert.ok(ids.has('vllm'));
 });
 
 test('openrouter identifies the app in its headers', () => {

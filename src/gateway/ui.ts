@@ -147,6 +147,7 @@ async function state(settingsPath: string): Promise<JsonRecord> {
       name: provider.name,
       base_url: provider.base_url,
       api: provider.api,
+      category: provider.category,
       local: provider.local === true,
       requires_key: provider.requiresKey
     })),

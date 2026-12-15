@@ -68,17 +68,14 @@
             </header>
             <form id="provider-form">
               <label class="field">
+                <span>Provider</span>
+                <select id="provider-preset">
+                  <option value="">Custom</option>
+                </select>
+              </label>
+              <label class="field">
                 <span>Base URL</span>
-                <input id="base-url" list="provider-presets" placeholder="https://openrouter.ai/api/v1" autocomplete="url" spellcheck="false" required>
-                <datalist id="provider-presets">
-                  <option value="https://openrouter.ai/api/v1">OpenRouter</option>
-                  <option value="https://api.openai.com/v1">OpenAI</option>
-                  <option value="https://api.deepseek.com/v1">DeepSeek</option>
-                  <option value="https://api.groq.com/openai/v1">Groq</option>
-                  <option value="https://api.together.xyz/v1">Together</option>
-                  <option value="http://127.0.0.1:11434/v1">Ollama</option>
-                  <option value="https://llm.agent-zero.ai/v1">Agent Zero</option>
-                </datalist>
+                <input id="base-url" placeholder="https://openrouter.ai/api/v1" autocomplete="url" spellcheck="false" required>
               </label>
               <label class="field">
                 <span>API key</span>

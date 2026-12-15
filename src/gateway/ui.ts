@@ -8,6 +8,7 @@ import { authPath, knownProviderUrls, removeApiKey, saveApiKey, storedApiKey } f
 import { discoverModels } from '../discovery.js';
 import { errorMessage } from '../errors.js';
 import { JsonRecord, isRecord, text } from '../json.js';
+import { PROVIDER_PRESETS } from '../providers.js';
 import { runtimeArgs } from '../runtime.js';
 import {
   BridgeSettings,
@@ -81,7 +82,7 @@ export async function handleUiApi(settingsPath: string, request: IncomingMessage
       const body = await readJson(request, 1 << 20);
       const baseUrl = cleanBaseUrl(text(body.base_url));
       const apiKey = text(body.api_key).trim() || storedApiKey(baseUrl);
-      send(response, 200, { models: await discoverModels(baseUrl, apiKey) });
+      send(response, 200, { models: await discoverModels(baseUrl, apiKey, text(body.provider)) });
       return;
     }
     if (url.pathname === '/ui/api/models' && request.method === 'POST') {
@@ -141,6 +142,14 @@ async function state(settingsPath: string): Promise<JsonRecord> {
     auth_path: authPath(),
     codex: codexState(),
     providers: knownProviderUrls(),
+    presets: PROVIDER_PRESETS.map((provider) => ({
+      id: provider.id,
+      name: provider.name,
+      base_url: provider.base_url,
+      api: provider.api,
+      local: provider.local === true,
+      requires_key: provider.requiresKey
+    })),
     models: settings.models.map((model) => ({
       name: model.name,
       model: model.model,

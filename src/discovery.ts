@@ -1,17 +1,19 @@
 import { errorMessage } from './errors.js';
 import { JsonRecord, list, record, text } from './json.js';
+import { findProvider } from './providers.js';
 import { endpointURL, providerRoot } from './settings.js';
 
-export async function discoverModels(baseUrl: string, apiKey: string): Promise<string[]> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (apiKey !== '') headers.Authorization = `Bearer ${apiKey}`;
+export async function discoverModels(baseUrl: string, apiKey: string, providerId = ''): Promise<string[]> {
+  const provider = providerId === '' ? undefined : findProvider(providerId);
+  const request = { baseUrl, apiKey };
+  const url = provider === undefined ? endpointURL(providerRoot(baseUrl), '/models') : provider.modelsUrl(request);
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(provider === undefined ? (apiKey === '' ? {} : { Authorization: `Bearer ${apiKey}` }) : provider.headers(request))
+  };
   let response: Response;
   try {
-    response = await fetch(endpointURL(providerRoot(baseUrl), '/models'), {
-      headers,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(30_000)
-    });
+    response = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(30_000) });
   } catch (error) {
     throw new Error(`provider connection failed: ${errorMessage(error)}`);
   }

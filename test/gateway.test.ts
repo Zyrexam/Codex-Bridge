@@ -146,6 +146,9 @@ test('serves the UI and rejects cross-origin browser requests', async () => {
       headers: { 'X-Codex-Bridge-Token': TOKEN, Origin: bridge.url }
     });
     assert.equal(allowed.status, 200);
+    const state = record(await allowed.json());
+    assert.ok(Array.isArray(state.presets));
+    assert.ok((state.presets as unknown[]).length > 0);
   } finally {
     await close(bridge.server);
     await close(upstream);

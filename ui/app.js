@@ -99,20 +99,41 @@ function renderState() {
   byId('fact-codex').textContent = state.codex.synced ? 'Synced with the bridge provider' : 'Not synced yet';
   const listenInput = byId('listen-input');
   if (document.activeElement !== listenInput) listenInput.value = state.listen;
+  renderPresets();
   renderSavedProviders();
   renderConfigured();
 }
 
+function renderPresets() {
+  const select = byId('provider-preset');
+  const current = select.value;
+  select.replaceChildren(element('option', { value: '', text: 'Custom' }));
+  for (const preset of state?.presets ?? []) {
+    select.append(element('option', { value: preset.id, text: preset.local ? `${preset.name} (local)` : preset.name }));
+  }
+  select.value = current;
+}
+
+function applyPreset() {
+  const preset = (state?.presets ?? []).find((entry) => entry.id === byId('provider-preset').value);
+  if (!preset) {
+    setKeyRequired(true);
+    return;
+  }
+  byId('base-url').value = preset.base_url;
+  byId('api-kind').value = preset.api;
+  setKeyRequired(preset.requires_key);
+}
+
+function setKeyRequired(required) {
+  const key = byId('api-key');
+  key.disabled = !required;
+  key.placeholder = required ? 'sk-…' : 'No key needed';
+  byId('toggle-key').disabled = !required;
+}
+
 function renderSavedProviders() {
   const providers = state?.providers ?? [];
-  const datalist = byId('provider-presets');
-  for (const option of [...datalist.querySelectorAll('option[data-saved]')]) option.remove();
-  for (const base of providers) {
-    const option = document.createElement('option');
-    option.value = base;
-    option.dataset.saved = 'true';
-    datalist.append(option);
-  }
   byId('saved-providers').hidden = providers.length === 0;
   const list = byId('saved-providers-list');
   list.replaceChildren();
@@ -317,7 +338,7 @@ function renderCounts() {
 byId('provider-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   providerBase = byId('base-url').value.trim();
-  providerKey = byId('api-key').value;
+  providerKey = byId('api-key').disabled ? '' : byId('api-key').value;
   const errorLine = byId('provider-error');
   errorLine.hidden = true;
   byId('base-url').removeAttribute('aria-invalid');
@@ -332,7 +353,7 @@ byId('provider-form').addEventListener('submit', async (event) => {
   try {
     const result = await api('/ui/api/models/discover', {
       method: 'POST',
-      body: JSON.stringify({ base_url: providerBase, api_key: providerKey })
+      body: JSON.stringify({ base_url: providerBase, api_key: providerKey, provider: byId('provider-preset').value })
     });
     discovered = result.models;
     selected = new Set();
@@ -356,6 +377,8 @@ function providerHost(base) {
     return base;
   }
 }
+
+byId('provider-preset').addEventListener('change', applyPreset);
 
 byId('model-filter').addEventListener('input', renderDiscovered);
 

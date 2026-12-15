@@ -60,7 +60,7 @@ The desktop window is the main interface. The same page is available at `http://
 
 | Area | What you can do |
 | --- | --- |
-| Provider | Save an API key, fetch a provider's model list, forget a saved key |
+| Provider | Choose a built-in provider or a custom base URL, save an API key, fetch that key's model list, forget a saved key |
 | Models | Add selected models, filter the list, choose the API type and context window |
 | Configured models | Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters; remove a model |
 | Status | Sync or unsync Codex, restart the shared Codex server |

@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
-    "test": "tsx --test test/settings.test.ts test/translator.test.ts test/sse.test.ts test/credentials.test.ts test/gateway.test.ts",
+    "test": "tsx --test test/settings.test.ts test/providers.test.ts test/translator.test.ts test/sse.test.ts test/credentials.test.ts test/gateway.test.ts",
     "dev": "tsx src/main.ts",
     "start": "node dist/main.js serve",
     "desktop": "pnpm build && electron .",

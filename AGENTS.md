@@ -32,6 +32,7 @@ src/
     main.ts               Electron entry, window, tray, and bridge ownership
   cli.ts                  argument parsing and command dispatch
   settings.ts             bridge config schema, loading, validation, paths
+  providers.ts            typed provider presets and their request configuration
   credentials.ts          ~/.codex-bridge/auth.json provider key store
   discovery.ts            provider /models discovery
   json.ts                 helpers for unknown JSON values

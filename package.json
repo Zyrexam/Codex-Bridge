@@ -6,10 +6,11 @@
   "bin": {
     "codex-bridge": "dist/main.js"
   },
-  "main": "dist/main.js",
+  "main": "dist/desktop/main.js",
   "files": [
     "dist",
     "ui",
+    "assets",
     "config.example.yaml"
   ],
   "engines": {
@@ -20,7 +21,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
     "test": "tsx --test test/settings.test.ts test/translator.test.ts test/sse.test.ts test/credentials.test.ts test/gateway.test.ts",
     "dev": "tsx src/main.ts",
-    "start": "node dist/main.js serve"
+    "start": "node dist/main.js serve",
+    "desktop": "pnpm build && electron .",
+    "desktop:smoke": "pnpm build && electron . --smoke",
+    "desktop:pack": "pnpm build && electron-builder --dir",
+    "desktop:dist": "pnpm build && electron-builder"
   },
   "keywords": [
     "codex",
@@ -29,6 +34,28 @@
     "chat-completions",
     "responses-api"
   ],
+  "build": {
+    "appId": "dev.codexbridge.desktop",
+    "productName": "codex-bridge",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "ui/**/*",
+      "assets/**/*",
+      "config.example.yaml"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
   "dependencies": {
     "smol-toml": "^1.9.1",
     "ws": "^8.23.2",
@@ -37,6 +64,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
   }

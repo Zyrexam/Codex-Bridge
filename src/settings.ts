@@ -5,6 +5,7 @@ import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
 import { parse as parseYaml, parseAllDocuments } from 'yaml';
+import { errorMessage } from './errors.js';
 import { JsonRecord, isRecord, text } from './json.js';
 
 export type ApiKind = 'chat' | 'responses';
@@ -261,8 +262,4 @@ export function joinPath(base: string, suffix: string): string {
   const right = suffix.replace(/^\/+/, '');
   if (right === '') return left === '' ? '/' : left;
   return `${left}/${right}`;
-}
-
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

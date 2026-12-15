@@ -1,4 +1,7 @@
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http';
+import { errorMessage } from '../errors.js';
+
+export { errorMessage };
 
 const HOP_BY_HOP = new Set([
   'connection',
@@ -21,10 +24,6 @@ export function apiError(response: ServerResponse, status: number, message: stri
   response.statusCode = status;
   response.setHeader('Content-Type', 'application/json');
   response.end(JSON.stringify({ error: { message, type: 'bridge_error', code: status } }));
-}
-
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export async function readRequest(request: IncomingMessage, limit: number): Promise<Buffer> {

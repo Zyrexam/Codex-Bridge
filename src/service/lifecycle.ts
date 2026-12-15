@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, openSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serveBridge } from '../gateway/server.js';
+import { runtimeArgs } from '../runtime.js';
 import { BridgeSettings, modelKey } from '../settings.js';
 import { control, runningAddress } from './control.js';
 
@@ -9,7 +10,7 @@ export async function serve(settingsPath: string, settings: BridgeSettings, toke
   await serveBridge(settingsPath, settings, token);
 }
 
-export async function start(settingsPath: string, settings: BridgeSettings, token: string): Promise<void> {
+export async function start(settingsPath: string, settings: BridgeSettings, token: string, validateKeys = true): Promise<void> {
   const running = runningAddress(settingsPath);
   if (running !== null && running !== settings.listen) {
     let healthy = true;
@@ -30,9 +31,9 @@ export async function start(settingsPath: string, settings: BridgeSettings, toke
     console.log(`Already running at http://${settings.listen}`);
     return;
   }
-  for (const model of settings.models) modelKey(model);
+  if (validateKeys) for (const model of settings.models) modelKey(model);
   const log = openSync(`${settingsPath}.log`, 'a', 0o600);
-  const child = spawn(process.execPath, [resolve(process.argv[1] ?? ''), '--config', settingsPath, 'serve'], {
+  const child = spawn(process.execPath, [...runtimeArgs(resolve(process.argv[1] ?? '')), '--config', settingsPath, 'serve'], {
     detached: true,
     stdio: ['ignore', log, log],
     windowsHide: true

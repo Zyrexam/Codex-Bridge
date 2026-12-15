@@ -169,7 +169,13 @@ function multipartModel(data: Buffer, boundary: string): string | null | undefin
   return null;
 }
 
-export function serveBridge(settingsPath: string, settings: BridgeSettings, token: string): Promise<void> {
+export interface BridgeServerHandle {
+  readonly listen: string;
+  readonly closed: Promise<void>;
+  close(): Promise<void>;
+}
+
+export function startBridgeServer(settingsPath: string, settings: BridgeSettings, token: string): Promise<BridgeServerHandle> {
   return new Promise((resolve, reject) => {
     const { host, port } = parseListen(settings.listen);
     const bridge = new Bridge(settingsPath, token);
@@ -187,27 +193,45 @@ export function serveBridge(settingsPath: string, settings: BridgeSettings, toke
         reject(error);
         return;
       }
-      let stopping = false;
-      const shutdown = (): void => {
-        if (stopping) return;
-        stopping = true;
-        const force = setTimeout(() => server.closeAllConnections(), 10_000);
-        force.unref();
-        server.close(() => {
-          clearTimeout(force);
-          try {
-            unlinkSync(`${settingsPath}.running`);
-          } catch {
-            void 0;
-          }
-          resolve();
+      let closing: Promise<void> | null = null;
+      let markClosed: () => void = () => undefined;
+      const closed = new Promise<void>((resolveClosed) => {
+        markClosed = resolveClosed;
+      });
+      const close = (): Promise<void> => {
+        if (closing !== null) return closing;
+        closing = new Promise<void>((done) => {
+          const force = setTimeout(() => server.closeAllConnections(), 10_000);
+          force.unref();
+          server.close(() => {
+            clearTimeout(force);
+            try {
+              unlinkSync(`${settingsPath}.running`);
+            } catch {
+              void 0;
+            }
+            markClosed();
+            done();
+          });
+          server.closeIdleConnections();
         });
-        server.closeIdleConnections();
+        return closing;
       };
-      bridge.setShutdown(shutdown);
-      process.once('SIGINT', shutdown);
-      process.once('SIGTERM', shutdown);
+      bridge.setShutdown(() => {
+        void close();
+      });
       console.log(`codex-bridge listening on ${settings.listen}`);
+      resolve({ listen: settings.listen, closed, close });
     });
   });
+}
+
+export async function serveBridge(settingsPath: string, settings: BridgeSettings, token: string): Promise<void> {
+  const bridge = await startBridgeServer(settingsPath, settings, token);
+  const stop = (): void => {
+    void bridge.close();
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  await bridge.closed;
 }

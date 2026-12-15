@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Connect external models to Codex CLI from a local web interface.">
+    <meta name="theme-color" content="#000000">
+    <title>codex-bridge</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23000'/><rect x='.5' y='.5' width='31' height='31' rx='5.5' fill='none' stroke='%23333'/><path d='M8 22V15a8 8 0 0 1 16 0v7M8 22h16' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round'/></svg>">
+    <link rel="stylesheet" href="/ui/styles.css">
+  </head>
+  <body>
+    <noscript>
+      <p class="shell">The web interface needs JavaScript. Use the terminal instead: <code>codex-bridge status</code>.</p>
+    </noscript>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <path d="M8 22V15a8 8 0 0 1 16 0v7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+          <path d="M8 22h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+        <div class="brand-text">
+          <h1>codex-bridge</h1>
+          <p>External models in Codex</p>
+        </div>
+      </div>
+      <div class="status-pill" id="proxy-status" data-state="pending" role="status">
+        <span id="proxy-status-label">Connecting</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <div class="page-head">
+        <h2>Models</h2>
+        <p>Connect a provider, choose models, then sync them into Codex.</p>
+      </div>
+
+      <div class="columns">
+        <div class="column">
+          <section class="card" id="token-card" hidden aria-labelledby="token-title">
+            <header class="card-header">
+              <div>
+                <h3 id="token-title">Local token required</h3>
+                <p>Open this page with <code>codex-bridge ui</code>, or paste the token from the file next to your config.</p>
+              </div>
+            </header>
+            <form class="token-form" id="token-form">
+              <label class="field">
+                <span>Local token</span>
+                <input id="token-input" autocomplete="off" spellcheck="false" placeholder="64-character token">
+              </label>
+              <button class="primary" type="submit">Continue</button>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="provider-title">
+            <header class="card-header">
+              <div>
+                <h3 id="provider-title">Provider</h3>
+                <p>Connect any OpenAI-compatible API.</p>
+              </div>
+            </header>
+            <form id="provider-form">
+              <label class="field">
+                <span>Base URL</span>
+                <input id="base-url" list="provider-presets" placeholder="https://openrouter.ai/api/v1" autocomplete="url" spellcheck="false" required>
+                <datalist id="provider-presets">
+                  <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+                  <option value="https://api.openai.com/v1">OpenAI</option>
+                  <option value="https://api.deepseek.com/v1">DeepSeek</option>
+                  <option value="https://api.groq.com/openai/v1">Groq</option>
+                  <option value="https://api.together.xyz/v1">Together</option>
+                  <option value="http://127.0.0.1:11434/v1">Ollama</option>
+                  <option value="https://llm.agent-zero.ai/v1">Agent Zero</option>
+                </datalist>
+              </label>
+              <label class="field">
+                <span>API key</span>
+                <span class="secret">
+                  <input id="api-key" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false">
+                  <button class="ghost" id="toggle-key" type="button" aria-label="Show API key">Show</button>
+                </span>
+                <small>Leave blank to reuse a saved key. Keys stay on this machine at <code id="auth-path">~/.codex-bridge/auth.json</code>.</small>
+              </label>
+              <div class="row">
+                <label class="field compact">
+                  <span>API</span>
+                  <select id="api-kind">
+                    <option value="chat">Chat Completions</option>
+                    <option value="responses">Responses</option>
+                  </select>
+                </label>
+                <label class="field compact">
+                  <span>Context window</span>
+                  <input id="context-window" type="number" min="1024" step="1024" value="32768">
+                </label>
+                <button class="primary grow" id="fetch-models" type="submit">Fetch models</button>
+              </div>
+              <p class="form-error" id="provider-error" role="alert" hidden></p>
+            </form>
+            <div class="saved" id="saved-providers" hidden>
+              <span class="saved-label">Saved keys</span>
+              <ul class="saved-list" id="saved-providers-list"></ul>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="models-title">
+            <header class="card-header">
+              <div>
+                <h3 id="models-title">Models</h3>
+                <p id="models-subtitle">Fetch a provider to see what it offers.</p>
+              </div>
+            </header>
+            <div class="toolbar" id="models-toolbar" hidden>
+              <input id="model-filter" type="search" placeholder="Filter models" aria-label="Filter models">
+              <button class="ghost" id="toggle-all" type="button">Select all</button>
+            </div>
+            <ul class="model-list" id="discovered-list"></ul>
+            <div class="empty" id="discovered-empty">No models fetched yet.</div>
+            <footer class="card-footer" id="models-footer" hidden>
+              <span id="selection-count">0 selected</span>
+              <button class="primary" id="add-models" type="button" disabled>Add selected</button>
+            </footer>
+          </section>
+
+          <section class="card" aria-labelledby="configured-title">
+            <header class="card-header">
+              <div>
+                <h3 id="configured-title">Configured models</h3>
+                <p>Available in Codex's <code>/model</code> picker after sync.</p>
+              </div>
+            </header>
+            <ul class="configured-list" id="configured-list"></ul>
+            <div class="empty" id="configured-empty">No models yet. Fetch a provider above to add one.</div>
+          </section>
+        </div>
+
+        <aside class="column side">
+          <section class="card" aria-labelledby="status-title">
+            <h3 id="status-title">Status</h3>
+            <dl class="facts">
+              <div>
+                <dt>Proxy</dt>
+                <dd id="fact-proxy">Checking…</dd>
+              </div>
+              <div>
+                <dt>Config</dt>
+                <dd class="path" id="fact-config">…</dd>
+              </div>
+              <div>
+                <dt>Codex</dt>
+                <dd id="fact-codex">Checking…</dd>
+              </div>
+            </dl>
+            <button class="primary wide" id="sync" type="button">Sync to Codex</button>
+            <button class="secondary wide" id="sync-force" type="button">Sync and restart Codex</button>
+            <button class="ghost wide" id="unsync" type="button">Unsync from Codex</button>
+            <p class="hint">Reopen Codex with <code>codex --no-daemon</code> to load changes immediately.</p>
+          </section>
+
+          <section class="card" aria-labelledby="proxy-title">
+            <h3 id="proxy-title">Proxy</h3>
+            <label class="field proxy-field">
+              <span>Listen address</span>
+              <input id="listen-input" placeholder="127.0.0.1:8787" spellcheck="false">
+            </label>
+            <button class="secondary wide" id="save-proxy" type="button">Save and restart</button>
+            <p class="hint">Restarting keeps your settings. If you change the address, reopen the UI with <code>codex-bridge ui</code>.</p>
+          </section>
+
+          <section class="card" aria-labelledby="run-title">
+            <h3 id="run-title">Use it in Codex</h3>
+            <ol class="steps">
+              <li>Run <code>codex</code> in a terminal.</li>
+              <li>Open the model picker with <code>/model</code>.</li>
+              <li>Pick one of your external models.</li>
+            </ol>
+          </section>
+
+          <p class="privacy">Requests stay on this machine until Codex sends them to the provider you configured.</p>
+        </aside>
+      </div>
+    </main>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <script src="/ui/app.js" type="module"></script>
+  </body>
+</html>

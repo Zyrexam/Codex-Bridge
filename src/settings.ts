@@ -4,8 +4,10 @@ import { homedir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseToml, stringify as stringifyToml } from 'smol-toml';
-import { parse as parseYaml, parseAllDocuments } from 'yaml';
+import { parse as parseYaml, parseAllDocuments, stringify as stringifyYaml } from 'yaml';
+import { storedApiKey } from './credentials.js';
 import { errorMessage } from './errors.js';
+import { atomicWrite } from './fsx.js';
 import { JsonRecord, isRecord, text } from './json.js';
 
 export type ApiKind = 'chat' | 'responses';
@@ -89,7 +91,7 @@ export function loadSettings(path: string): BridgeSettings {
   parseListen(listen);
   if (raw.models !== undefined && !Array.isArray(raw.models)) throw new Error('models must be a list');
   const seen = new Set<string>();
-  const models = (raw.models ?? []).map((entry: unknown, index: number) => parseModel(entry, index, seen));
+  const models = (raw.models ?? []).map((entry: unknown, index: number) => parseModelEntry(entry, index, seen));
   return { listen, models };
 }
 
@@ -114,7 +116,7 @@ function readSettingsFile(path: string, source: string): JsonRecord {
   return parsed;
 }
 
-function parseModel(raw: unknown, index: number, seen: Set<string>): ModelSettings {
+export function parseModelEntry(raw: unknown, index: number, seen: Set<string>): ModelSettings {
   if (!isRecord(raw)) throw new Error(`models[${index}] must be a mapping`);
   for (const key of Object.keys(raw)) {
     if (!MODEL_KEYS.has(key)) throw new Error(`unknown model setting ${key}`);
@@ -123,8 +125,12 @@ function parseModel(raw: unknown, index: number, seen: Set<string>): ModelSettin
   if (name === '' || /\s/.test(name) || seen.has(name)) throw new Error('model names must be nonempty, unique, and contain no whitespace');
   seen.add(name);
   const model = raw.model === undefined ? name : requireText(raw.model, 'model');
-  const baseUrl = requireText(raw.base_url, 'base_url');
-  const url = parseBaseUrl(baseUrl, name);
+  let url: string;
+  try {
+    url = cleanBaseUrl(requireText(raw.base_url, 'base_url'));
+  } catch (error) {
+    throw new Error(`model ${name}: ${errorMessage(error)}`);
+  }
   const api = requireText(raw.api, 'api');
   if (api !== 'chat' && api !== 'responses') throw new Error(`model ${name}: api must be chat or responses`);
   const policy = raw.unknown_endpoints === undefined ? 'auto' : requireText(raw.unknown_endpoints, 'unknown_endpoints');
@@ -163,17 +169,52 @@ function parseModel(raw: unknown, index: number, seen: Set<string>): ModelSettin
   };
 }
 
-function parseBaseUrl(value: string, name: string): string {
+export function cleanBaseUrl(value: string): string {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`model ${name}: invalid base_url (use HTTP(S) without userinfo or fragment)`);
+    throw new Error('base_url must be an HTTP(S) URL');
   }
   if (url.host === '' || (url.protocol !== 'http:' && url.protocol !== 'https:') || url.username !== '' || url.password !== '' || url.hash !== '') {
-    throw new Error(`model ${name}: invalid base_url (use HTTP(S) without userinfo or fragment)`);
+    throw new Error('base_url must be an HTTP(S) URL without userinfo or fragment');
   }
   return value.replace(/\/+$/, '');
+}
+
+export function providerRoot(base: string): string {
+  const url = new URL(base);
+  let path = url.pathname.replace(/\/+$/, '');
+  for (const suffix of ['/chat/completions', '/responses']) {
+    if (path.endsWith(suffix)) path = path.slice(0, -suffix.length);
+  }
+  url.pathname = path;
+  url.hash = '';
+  return url.toString();
+}
+
+export function saveSettings(path: string, settings: BridgeSettings): void {
+  const raw: JsonRecord = { listen: settings.listen, models: settings.models.map(modelToRaw) };
+  if (extname(path).toLowerCase() === '.toml') atomicWrite(path, stringifyToml(raw));
+  else atomicWrite(path, stringifyYaml(raw));
+}
+
+function modelToRaw(model: ModelSettings): JsonRecord {
+  const raw: JsonRecord = {
+    name: model.name,
+    model: model.model,
+    base_url: model.base_url,
+    api: model.api,
+    unknown_endpoints: model.unknown_endpoints,
+    context_window: model.context_window,
+    vision: model.vision
+  };
+  if (model.api_key !== undefined) raw.api_key = model.api_key;
+  if (model.api_key_env !== undefined) raw.api_key_env = model.api_key_env;
+  if (model.params !== undefined) raw.params = model.params;
+  if (model.drop_params !== undefined && model.drop_params.length > 0) raw.drop_params = model.drop_params;
+  if (model.reasoning_efforts !== undefined && model.reasoning_efforts.length > 0) raw.reasoning_efforts = model.reasoning_efforts;
+  return raw;
 }
 
 function requireParams(value: unknown, name: string): JsonRecord {
@@ -245,7 +286,8 @@ export function modelKey(model: ModelSettings): string {
     }
     return value;
   }
-  return model.api_key ?? '';
+  if (model.api_key !== undefined && model.api_key !== '') return model.api_key;
+  return storedApiKey(model.base_url);
 }
 
 export function endpointURL(base: string, suffix: string): string {

@@ -1,0 +1,23 @@
+listen: 127.0.0.1:8787
+
+models:
+  - name: external-chat
+    model: provider-model-id
+    base_url: https://provider.example/v1
+    api: chat
+    unknown_endpoints: auto
+    context_window: 131072
+    vision: false
+    api_key_env: PROVIDER_API_KEY
+    drop_params: [reasoning_effort]
+    params:
+      temperature: 0.2
+
+  - name: external-responses
+    model: provider-responses-model
+    base_url: https://responses.example/v1
+    api: responses
+    api_key: "..."
+    context_window: 262144
+    vision: true
+    reasoning_efforts: [low, medium, high]

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+base/
+*.log
+*.token
+*.running
+*.lock

@@ -138,7 +138,7 @@ export async function handleResponses(options: ResponsesOptions): Promise<void> 
     return;
   }
   if (upstream.status < 200 || upstream.status >= 300) {
-    const raw = await readWebBody(upstream.body, 64 << 10).catch(() => Buffer.alloc(0));
+    const raw = await readWebBody(upstream.body, 64 << 10, true).catch(() => Buffer.alloc(0));
     let message = raw.toString('utf8');
     for (const secret of [key, request.headers.authorization ?? '', options.token]) {
       if (secret !== '') message = message.split(secret).join('[redacted]');

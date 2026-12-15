@@ -38,7 +38,7 @@ export async function readRequest(request: IncomingMessage, limit: number): Prom
   return Buffer.concat(chunks);
 }
 
-export async function readWebBody(body: ReadableStream<Uint8Array> | null, limit: number): Promise<Buffer> {
+export async function readWebBody(body: ReadableStream<Uint8Array> | null, limit: number, truncate = false): Promise<Buffer> {
   if (body === null) return Buffer.alloc(0);
   const reader = body.getReader();
   const chunks: Buffer[] = [];
@@ -49,7 +49,11 @@ export async function readWebBody(body: ReadableStream<Uint8Array> | null, limit
       if (done) break;
       if (value === undefined) continue;
       size += value.length;
-      if (size > limit) throw new Error('response exceeds limit');
+      if (size > limit) {
+        if (!truncate) throw new Error('response exceeds limit');
+        await reader.cancel();
+        break;
+      }
       chunks.push(Buffer.from(value));
     }
   } finally {

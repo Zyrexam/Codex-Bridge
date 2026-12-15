@@ -69,7 +69,9 @@ async function showWindow(): Promise<void> {
   await created.loadURL(active.url);
   if (smoke) {
     const title = await created.webContents.executeJavaScript('document.title');
-    console.log(`desktop smoke ok: ${String(title)}`);
+    const presets = Number(await created.webContents.executeJavaScript("document.getElementById('provider-preset').options.length"));
+    if (presets <= 1) throw new Error('UI did not initialize provider presets');
+    console.log(`desktop smoke ok: ${String(title)} presets=${presets}`);
     app.quit();
     return;
   }

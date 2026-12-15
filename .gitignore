@@ -5,3 +5,4 @@ base/
 *.token
 *.running
 *.lock
+.agents/

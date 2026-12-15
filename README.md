@@ -2,22 +2,21 @@
 
 Use external models alongside your ChatGPT subscription in Codex CLI.
 
-codex-bridge is a local proxy and CLI. It registers itself as a Codex model provider, merges your external models into Codex's model picker, and translates between Codex's Responses API traffic and either a native Responses endpoint or an OpenAI-compatible Chat Completions endpoint. You switch models with `/model` like any built-in model.
+codex-bridge is a local proxy and command-line tool. It registers itself as a Codex model provider, adds your external models to Codex's model picker, and translates API traffic between Codex and your provider. You switch models with `/model` like any built-in model.
 
-## Features
+## What it does
 
-- Any OpenAI-compatible endpoint: `api: chat` or `api: responses`
-- External and subscription models in the same picker and conversation
-- Streaming text, reasoning summaries, parallel tool calls, custom tools, images, inline files, structured output, and usage accounting
-- Tool-name namespacing that keeps provider tool names stable and valid
-- Local-only listener with a random token, browser-origin rejection, and strict credential separation
-- Managed Codex config blocks that preserve unrelated settings and comments
+- Connects any OpenAI-compatible endpoint with `api: chat` or `api: responses`.
+- Adds external models to Codex's picker next to your subscription models.
+- Manages provider keys, models, Codex sync, and proxy settings from a local web interface.
+- Keeps the proxy on loopback with a random local token.
+- Preserves unrelated Codex settings when it syncs.
 
 ## Requirements
 
-- Node.js 22 or newer
-- Codex CLI installed and on `PATH` (the bundled model catalog command requires Codex 0.164.0 or newer)
-- A ChatGPT login for subscription models; external-only use works without one
+- Node.js 22 or newer.
+- Codex CLI on `PATH`. The bundled model catalog command requires Codex 0.164.0 or newer.
+- A ChatGPT login for subscription models. External models work without one.
 
 ## Install
 
@@ -27,23 +26,64 @@ pnpm build
 npm install -g .
 ```
 
-Or run from the checkout with `pnpm dev -- <command>`.
-
 ## Quick start
 
 ```sh
-codex-bridge edit       # create and edit the config
-codex-bridge start      # start the proxy in the background
-codex-bridge sync       # write the Codex provider and model catalog
-codex-bridge status     # check proxy and Codex sync state
-codex                   # pick a model with /model
+codex-bridge ui
 ```
 
-After a sync, reopen Codex with `codex --no-daemon` or run `codex-bridge sync --force` to restart the shared Codex server.
+The command starts the proxy, opens the web interface, and prints its address. In the interface:
+
+1. Enter a provider base URL and API key, then fetch the provider's models.
+2. Add the models you want and adjust their settings if needed.
+3. Sync to Codex.
+
+Then run `codex`, open `/model`, and pick an external model.
+
+After a sync, reopen Codex with `codex --no-daemon` or use **Sync and restart Codex** in the interface to load the new catalog immediately.
+
+## The web interface
+
+Open it with `codex-bridge ui`, or browse to `http://127.0.0.1:8787/ui` while the proxy runs.
+
+| Area | What you can do |
+| --- | --- |
+| Provider | Save an API key, fetch a provider's model list, forget a saved key |
+| Models | Add selected models, filter the list, choose the API type and context window |
+| Configured models | Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters; remove a model |
+| Status | Sync or unsync Codex, restart the shared Codex server |
+| Proxy | Change the listen address and restart the proxy |
+
+The interface needs the local token. `codex-bridge ui` supplies it. If you open the page yourself, paste the token from the file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
+
+## Common commands
+
+| Command | Effect |
+| --- | --- |
+| `init` | Create the example config without overwriting an existing file |
+| `edit` | Create the config if missing, then open it in an editor |
+| `ui` | Start the proxy if needed and open the web interface |
+| `sync` | Write the Codex provider block and model catalog |
+| `sync --force` | Sync, then restart the shared Codex server. Active work may be interrupted |
+| `unsync` | Restore the previous provider settings and keep unrelated changes |
+| `start` | Start the proxy in the background |
+| `stop` | Stop the proxy and let in-flight requests finish |
+| `restart` | Stop the proxy, then start it with the current config |
+| `update` | Install the latest npm release, then restart the proxy |
+| `status` | Show proxy health, model count, and Codex sync state |
+| `serve` | Run the proxy in the foreground until Ctrl-C |
+
+Pass `--config FILE` to use a config other than the platform default. `--version` prints the version. `--force` works only with `sync`.
 
 ## Configuration
 
-The default config path is the platform config directory, for example `%APPDATA%\codex-bridge\config.yaml` on Windows or `~/.config/codex-bridge/config.yaml` on Linux. Use `--config FILE` to override it.
+The default config path is the platform config directory:
+
+- Windows: `%APPDATA%\codex-bridge\config.yaml`
+- macOS: `~/Library/Application Support/codex-bridge/config.yaml`
+- Linux: `${XDG_CONFIG_HOME:-~/.config}/codex-bridge/config.yaml`
+
+YAML and TOML are supported. The file extension decides the parser.
 
 ```yaml
 listen: 127.0.0.1:8787
@@ -63,68 +103,51 @@ models:
       temperature: 0.2
 ```
 
-- `params` is recursively merged into the upstream body after translation.
-- `drop_params` removes top-level fields before `params` is merged.
-- `model`, `messages`, `input`, `stream`, and `tools` are controlled by the bridge.
-- `unknown_endpoints` decides where non-Responses endpoints go: the provider (`native`), OpenAI (`openai`), or provider first with an OpenAI fallback on non-200 (`auto`).
-- YAML and TOML configs are supported; the extension decides the parser.
-
-## Commands
-
-| Command | Effect |
+| Field | Purpose |
 | --- | --- |
-| `init` | Create the example config without overwriting an existing file |
-| `edit` | Create the config if missing, then open `$VISUAL`, `$EDITOR`, or a detected editor |
-| `sync` | Validate the config, write the Codex provider block and model catalog |
-| `sync --force` | Sync, then restart the shared Codex server; active work may be interrupted |
-| `unsync` | Restore the provider settings from the backup while keeping unrelated changes |
-| `start` | Start one background proxy; repeated starts reuse it |
-| `stop` | Gracefully stop the proxy, allowing in-flight work to finish |
-| `restart` | Stop the proxy, then start it with the current config |
-| `update` | Install the latest npm release, then restart the proxy |
-| `status` | Show proxy health, model count, and Codex sync state |
-| `serve` | Run in the foreground until Ctrl-C |
+| `name` | Unique alias shown in Codex. No whitespace |
+| `model` | Upstream model ID. Defaults to `name` |
+| `base_url` | Provider API base or a complete text endpoint |
+| `api` | `chat` for Chat Completions, `responses` for the Responses API |
+| `unknown_endpoints` | Where non-Responses paths go: `native`, `openai`, or `auto` |
+| `api_key` | Literal provider key |
+| `api_key_env` | Environment variable that holds the provider key |
+| `context_window` | Context size reported to Codex. Does not enlarge the provider's real limit |
+| `vision` | Set to `true` for image-capable models |
+| `reasoning_efforts` | Reasoning levels the model supports |
+| `drop_params` | Top-level fields to remove before sending |
+| `params` | Extra request fields, merged after translation |
 
-`--version` prints the build version. `--force` is only valid with `sync`.
+`model`, `messages`, `input`, `stream`, and `tools` are controlled by the bridge and cannot be set in `params` or `drop_params`.
 
-## How it works
+When a model has neither `api_key` nor `api_key_env`, the bridge uses the key saved for its `base_url` at `~/.codex-bridge/auth.json`. The web interface writes that file with owner-only permissions.
 
-`sync` writes two managed blocks into `$CODEX_HOME/config.toml` (normally `~/.codex/config.toml`) plus `codex-bridge-models.json`:
+## What sync changes
 
-1. A root block selects `model_provider = "codex-bridge"` and the catalog file.
-2. A provider block points Codex at `http://<listen>/v1` with `wire_api = "responses"` and the local token header.
+`sync` writes two things under `$CODEX_HOME`, which defaults to `~/.codex`:
 
-The proxy accepts only loopback connections, requires the local token, and rejects requests with a browser `Origin`. Subscription models are forwarded to OpenAI with Codex's own authentication. External models receive only their configured provider key. Non-Responses endpoints are forwarded according to `unknown_endpoints`.
+- A managed block in `config.toml` that selects the `codex-bridge` provider and the generated model catalog.
+- `codex-bridge-models.json`, the catalog of built-in models plus your external models.
 
-## Translation limits
+The first sync saves `config.toml.bridge-backup`. `unsync` restores the provider settings from that backup and keeps unrelated edits. Sync requires the installed Codex model catalog, so run it again after updating Codex.
 
-This is a Codex-focused adapter, not a complete Responses API implementation:
+## Security and privacy
 
-- Hosted web search has no Chat Completions equivalent; the tool is removed and the model is told it is unavailable.
-- `previous_response_id`, uploaded file IDs/URLs, audio, video, computer-use tools, and background jobs are not emulated for Chat Completions.
-- Encrypted OpenAI reasoning cannot be converted to another provider's format; summaries and visible history are preserved.
-- Tool arguments are buffered and validated before Codex executes them. Truncated or malformed calls fail instead of running partially.
-- A configured `context_window` does not enlarge the provider's real limit.
-- Rate limits and subscription capabilities still come from the upstream provider.
+- The proxy accepts only loopback listener addresses.
+- Every request needs the 32-byte local token stored beside the config.
+- The web interface rejects cross-origin browser requests.
+- Provider keys live in `~/.codex-bridge/auth.json` or your config, never in the browser UI.
+- Codex credentials, cookies, and the bridge token are never sent to third-party providers.
+- Provider redirects are not followed.
+- Logs record model, status, and timing. They do not record prompts or keys.
 
-## Security
+## Limitations
 
-- Listener addresses must be loopback IPs with a nonzero port.
-- A 32-byte random token is stored beside the config and required on every request.
-- Codex credentials, cookies, and the bridge token are never forwarded to third-party providers.
-- Redirects from third-party providers are not followed.
-- Logs contain model, status, and timing, not prompts or keys.
+codex-bridge is a Codex-focused adapter, not a complete Responses API implementation.
 
-## Development
-
-```sh
-pnpm typecheck
-pnpm build
-pnpm dev -- status
-```
-
-See [AGENTS.md](AGENTS.md) for repository conventions and module boundaries.
-
-## License
-
-MIT
+- Hosted web search has no Chat Completions equivalent. The bridge removes the tool and tells the model it is unavailable. Use an MCP search tool or provider-specific parameters.
+- `previous_response_id`, uploaded file IDs and URLs, audio, video, computer-use tools, and background jobs are not emulated for Chat Completions. Unsupported input fails with a clear error.
+- Encrypted OpenAI reasoning cannot be converted to another provider's reasoning format. Summaries and visible history are preserved.
+- Tool arguments are buffered and validated before Codex runs them. Truncated or malformed calls fail instead of running partially.
+- Subscription capabilities and rate limits still come from the upstream provider.
+- A configured context window does not raise the destination model's real limit.

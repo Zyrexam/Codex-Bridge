@@ -37,6 +37,7 @@
   "build": {
     "appId": "dev.codexbridge.desktop",
     "productName": "codex-bridge",
+    "icon": "assets/icon.png",
     "directories": {
       "output": "release"
     },

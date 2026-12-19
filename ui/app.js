@@ -495,7 +495,7 @@ async function saveProxy() {
     if (changed) await api('/ui/api/listen', { method: 'POST', body: JSON.stringify({ listen }) });
     await api('/ui/api/proxy/restart', { method: 'POST' });
     if (changed) {
-      toast(`Proxy is moving to ${listen}. Run codex-bridge ui to reopen.`, 'info');
+      toast(`Proxy is moving to ${listen}. Reopen the app to reconnect.`, 'info');
       return;
     }
     toast('Proxy is restarting…', 'info');
@@ -517,7 +517,7 @@ async function waitForProxy() {
       return;
     } catch {}
   }
-  throw new Error('The proxy did not come back. Run codex-bridge ui again.');
+  throw new Error('The proxy did not come back. Reopen the app to retry.');
 }
 
 byId('token-form').addEventListener('submit', (event) => {

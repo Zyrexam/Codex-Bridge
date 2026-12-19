@@ -53,11 +53,9 @@ Closing the window does not stop the bridge. Use **Stop bridge and quit** in the
 
 After a sync, reopen Codex with `codex --no-daemon` or use **Sync and restart Codex** in the app to load the new catalog immediately.
 
-You can also run `codex-bridge ui`. It starts the proxy and opens the same interface in a browser.
-
 ## The app interface
 
-The desktop window is the main interface. The same page is available at `http://127.0.0.1:8787/ui` while the proxy runs.
+The desktop window is the main interface.
 
 | Area | What you can do |
 | --- | --- |
@@ -69,7 +67,7 @@ The desktop window is the main interface. The same page is available at `http://
 
 The provider picker covers common gateways, model providers, and local servers. Choose **Custom** to enter any other OpenAI-compatible URL.
 
-The desktop app and `codex-bridge ui` supply the local token. If you open the browser page yourself, paste the token from the file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
+The desktop app supplies the local token to its window. The token lives in a file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
 
 ## Common commands
 
@@ -77,7 +75,6 @@ The desktop app and `codex-bridge ui` supply the local token. If you open the br
 | --- | --- |
 | `init` | Create the example config without overwriting an existing file |
 | `edit` | Create the config if missing, then open it in an editor |
-| `ui` | Start the proxy if needed and open the web interface |
 | `sync` | Write the Codex provider block and model catalog |
 | `sync --force` | Sync, then restart the shared Codex server. Active work may be interrupted |
 | `unsync` | Restore the previous provider settings and keep unrelated changes |

@@ -1,11 +1,9 @@
-import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { codexLockPath } from './codex/paths.js';
 import { syncCodex, unsyncCodex } from './codex/configuration.js';
 import { localToken, withLock } from './fsx.js';
 import { DEFAULT_LISTEN, defaultSettingsPath, initSettings, loadSettings, modelKey } from './settings.js';
-import { openBrowser } from './service/browser.js';
 import { runningAddress } from './service/control.js';
 import { editSettings } from './service/editor.js';
 import { restart, serve, start, stop } from './service/lifecycle.js';
@@ -13,11 +11,10 @@ import { printStatus } from './service/status.js';
 import { updateBridge } from './service/update.js';
 import { VERSION } from './version.js';
 
-const USAGE = `Usage: codex-bridge [--config FILE] init|edit|ui|sync|unsync|start|stop|restart|update|status|serve
+const USAGE = `Usage: codex-bridge [--config FILE] init|edit|sync|unsync|start|stop|restart|update|status|serve
 
 init     Create an example config
 edit     Create config if missing, then open $VISUAL / $EDITOR or a detected editor
-ui       Start the proxy and open the local web interface
 sync     Write Codex model settings and show how to reload them
 unsync   Restore previous Codex provider settings
 start    Start proxy in background
@@ -33,7 +30,7 @@ Options:
   --version      Print the build version
   -h, --help     Show this help`;
 
-const COMMANDS = new Set(['init', 'edit', 'ui', 'sync', 'unsync', 'start', 'stop', 'restart', 'update', 'status', 'serve']);
+const COMMANDS = new Set(['init', 'edit', 'sync', 'unsync', 'start', 'stop', 'restart', 'update', 'status', 'serve']);
 
 export async function run(argv: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -95,7 +92,6 @@ export async function run(argv: string[]): Promise<void> {
     return;
   }
 
-  if (command === 'ui' && !existsSync(settingsPath)) initSettings(settingsPath);
   const settings = loadSettings(settingsPath);
   if (command === 'sync') {
     await withLock(codexLockPath(), async () => syncCodex(settingsPath, settings, values.force === true));
@@ -108,13 +104,6 @@ export async function run(argv: string[]): Promise<void> {
   }
 
   const token = localToken(settingsPath);
-  if (command === 'ui') {
-    await withLock(`${settingsPath}.lock`, async () => start(settingsPath, settings, token, false));
-    const url = `http://${settings.listen}/ui#${token}`;
-    console.log(`codex-bridge UI: ${url}`);
-    openBrowser(url);
-    return;
-  }
   if (command === 'serve') {
     await serve(settingsPath, settings, token);
     return;

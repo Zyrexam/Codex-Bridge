@@ -129,13 +129,12 @@ function renderPresets() {
 
 function applyPreset() {
   const preset = (state?.presets ?? []).find((entry) => entry.id === byId('provider-preset').value);
-  if (!preset) {
-    setKeyRequired(true);
-    return;
+  if (preset) {
+    byId('base-url').value = preset.base_url;
+    byId('api-kind').value = preset.api;
   }
-  byId('base-url').value = preset.base_url;
-  byId('api-kind').value = preset.api;
-  setKeyRequired(preset.requires_key);
+  setKeyRequired(preset ? preset.requires_key : true);
+  updateKeySource();
 }
 
 function setKeyRequired(required) {
@@ -153,11 +152,69 @@ function renderSavedProviders() {
   for (const base of providers) {
     list.append(
       element('li', {}, [
-        element('span', { class: 'saved-url', text: base, title: base }),
+        element('div', { class: 'saved-main' }, [
+          element('span', { class: 'saved-name', text: providerName(base) }),
+          element('span', { class: 'saved-url', text: base, title: base })
+        ]),
+        element('button', { class: 'ghost small', type: 'button', text: 'Use', onclick: () => useProvider(base) }),
         element('button', { class: 'remove small', type: 'button', text: 'Forget', onclick: () => forgetProvider(base) })
       ])
     );
   }
+  updateKeySource();
+}
+
+function normalizedBase(base) {
+  return base.trim().replace(/\/+$/, '');
+}
+
+function savedKeyFor(base) {
+  const wanted = normalizedBase(base);
+  if (wanted === '') return null;
+  return (state?.providers ?? []).find((url) => normalizedBase(url) === wanted) ?? null;
+}
+
+function providerName(base) {
+  const preset = (state?.presets ?? []).find((entry) => normalizedBase(entry.base_url) === normalizedBase(base));
+  if (preset) return preset.name;
+  try {
+    return new URL(base).host;
+  } catch {
+    return base;
+  }
+}
+
+function useProvider(base) {
+  byId('base-url').value = base;
+  const preset = (state?.presets ?? []).find((entry) => normalizedBase(entry.base_url) === normalizedBase(base));
+  if (preset) {
+    byId('provider-preset').value = preset.id;
+    byId('api-kind').value = preset.api;
+    setKeyRequired(preset.requires_key);
+  }
+  updateKeySource();
+  byId('fetch-models').focus();
+}
+
+function updateKeySource() {
+  const line = byId('key-source');
+  const base = byId('base-url').value.trim();
+  if (base === '') {
+    line.textContent = '';
+    line.hidden = true;
+    return;
+  }
+  line.hidden = false;
+  if (byId('api-key').disabled) {
+    line.textContent = 'No key needed for this provider.';
+    return;
+  }
+  if (byId('api-key').value.trim() !== '') {
+    line.textContent = 'Using the key you typed.';
+    return;
+  }
+  const saved = savedKeyFor(base);
+  line.textContent = saved === null ? `No saved key for ${providerName(base)} - enter one.` : `Using your saved ${providerName(base)} key.`;
 }
 
 async function forgetProvider(base) {
@@ -182,7 +239,7 @@ function renderConfigured() {
       dataset: { tone: credentialTone(model.credential) },
       text: credentialLabel(model.credential)
     });
-    const meta = `${model.model}, ${model.api}, ${model.context_window.toLocaleString()} tokens`;
+    const meta = `${providerName(model.base_url)} · ${model.model}, ${model.api}, ${model.context_window.toLocaleString()} tokens`;
     list.append(
       element('li', {}, [
         element('div', { class: 'configured-main' }, [
@@ -211,11 +268,11 @@ function openEditor(model) {
 function modelEditor(model) {
   const field = (label, control) => element('label', { class: 'field' }, [element('span', { text: label }), control]);
   const input = (name, value, type = 'text') => element('input', { type, value, 'data-field': name });
-  const api = element('select', { 'data-field': 'api' }, [
+  const apiSelect = element('select', { 'data-field': 'api' }, [
     element('option', { value: 'chat', text: 'Chat Completions' }),
     element('option', { value: 'responses', text: 'Responses' })
   ]);
-  api.value = model.api;
+  apiSelect.value = model.api;
   const vision = element('input', { type: 'checkbox', 'data-field': 'vision' });
   vision.checked = model.vision;
   let dialog;
@@ -229,7 +286,7 @@ function modelEditor(model) {
         field('Alias', input('name', model.name)),
         field('Upstream model', input('model', model.model)),
         field('Base URL', input('base_url', model.base_url)),
-        field('API', api),
+        field('API', apiSelect),
         field('Context window', input('context_window', model.context_window, 'number')),
         field('Reasoning efforts', input('reasoning_efforts', model.reasoning_efforts.join(', '))),
         field('Drop params', input('drop_params', model.drop_params.join(', ')))
@@ -321,26 +378,31 @@ async function removeModel(name) {
 
 function renderDiscovered() {
   const filter = byId('model-filter').value.trim().toLowerCase();
-  const visible = discovered.filter((id) => id.toLowerCase().includes(filter));
+  const visible = discovered.filter((entry) => entry.id.toLowerCase().includes(filter));
   const list = byId('discovered-list');
   list.replaceChildren();
-  for (const id of visible) {
+  for (const entry of visible) {
     const checkbox = element('input', { type: 'checkbox' });
-    checkbox.checked = selected.has(id);
+    checkbox.checked = selected.has(entry.id);
     checkbox.addEventListener('change', () => {
-      if (checkbox.checked) selected.add(id);
-      else selected.delete(id);
+      if (checkbox.checked) selected.add(entry.id);
+      else selected.delete(entry.id);
       renderCounts();
     });
-    list.append(element('li', {}, [element('label', { class: 'check-row' }, [checkbox, element('span', { class: 'model-id', text: id })])]));
+    const label = entry.context_window ? `${entry.id} · ${formatTokens(entry.context_window)}` : entry.id;
+    list.append(element('li', {}, [element('label', { class: 'check-row' }, [checkbox, element('span', { class: 'model-id', text: label })])]));
   }
   byId('models-toolbar').hidden = discovered.length === 0;
   byId('models-footer').hidden = discovered.length === 0;
   const empty = byId('discovered-empty');
   empty.hidden = visible.length > 0;
   empty.textContent = discovered.length === 0 ? 'No models fetched yet.' : 'No models match this filter.';
-  byId('toggle-all').textContent = visible.length > 0 && visible.every((id) => selected.has(id)) ? 'Deselect all' : 'Select all';
+  byId('toggle-all').textContent = visible.length > 0 && visible.every((entry) => selected.has(entry.id)) ? 'Deselect all' : 'Select all';
   renderCounts();
+}
+
+function formatTokens(count) {
+  return count >= 1000 ? `${Math.round(count / 1000)}k` : `${count}`;
 }
 
 function renderCounts() {
@@ -371,7 +433,8 @@ byId('provider-form').addEventListener('submit', async (event) => {
     discovered = result.models;
     selected = new Set();
     byId('model-filter').value = '';
-    byId('models-subtitle').textContent = `${discovered.length} models from ${providerHost(providerBase)}`;
+    const reusedKey = providerKey === '' && savedKeyFor(providerBase) !== null;
+    byId('models-subtitle').textContent = `${discovered.length} models from ${providerHost(providerBase)}${reusedKey ? ' · saved key' : ''}`;
     renderDiscovered();
     toast(`Found ${discovered.length} models`);
   } catch (error) {
@@ -392,16 +455,18 @@ function providerHost(base) {
 }
 
 byId('provider-preset').addEventListener('change', applyPreset);
+byId('base-url').addEventListener('input', updateKeySource);
+byId('api-key').addEventListener('input', updateKeySource);
 
 byId('model-filter').addEventListener('input', renderDiscovered);
 
 byId('toggle-all').addEventListener('click', () => {
   const filter = byId('model-filter').value.trim().toLowerCase();
-  const visible = discovered.filter((id) => id.toLowerCase().includes(filter));
-  const allSelected = visible.length > 0 && visible.every((id) => selected.has(id));
-  for (const id of visible) {
-    if (allSelected) selected.delete(id);
-    else selected.add(id);
+  const visible = discovered.filter((entry) => entry.id.toLowerCase().includes(filter));
+  const allSelected = visible.length > 0 && visible.every((entry) => selected.has(entry.id));
+  for (const entry of visible) {
+    if (allSelected) selected.delete(entry.id);
+    else selected.add(entry.id);
   }
   renderDiscovered();
 });
@@ -419,11 +484,11 @@ byId('add-models').addEventListener('click', async () => {
         api_key: providerKey,
         api: byId('api-kind').value,
         context_window: Number(byId('context-window').value),
-        models: [...selected]
+        models: [...selected].map((id) => discovered.find((entry) => entry.id === id) ?? { id })
       })
     });
-    toast(`Added ${result.added} model${result.added === 1 ? '' : 's'}`);
-    discovered = discovered.filter((id) => !selected.has(id));
+    toast(result.added === 0 ? 'Already added' : `Added ${result.added} model${result.added === 1 ? '' : 's'}`);
+    discovered = discovered.filter((entry) => !selected.has(entry.id));
     selected = new Set();
     if (providerKey !== '') {
       byId('api-key').value = '';

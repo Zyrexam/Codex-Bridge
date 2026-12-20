@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <meta name="description" content="Connect external models to Codex CLI from a local web interface.">
-    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Connect external models to Codex from the codex-bridge desktop app.">
+    <meta name="theme-color" content="#1c1c1e">
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'"
     >
     <title>codex-bridge</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23000'/><rect x='.5' y='.5' width='31' height='31' rx='5.5' fill='none' stroke='%23333'/><path d='M8 22V15a8 8 0 0 1 16 0v7M8 22h16' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round'/></svg>">
@@ -16,7 +16,7 @@
   </head>
   <body>
     <noscript>
-      <p class="shell">The web interface needs JavaScript. Use the terminal instead: <code>codex-bridge status</code>.</p>
+      <p class="shell">This interface needs JavaScript. Use the terminal instead: <code>codex-bridge status</code>.</p>
     </noscript>
     <header class="topbar">
       <div class="brand">
@@ -47,7 +47,7 @@
             <header class="card-header">
               <div>
                 <h3 id="token-title">Local token required</h3>
-                <p>Open this page with <code>codex-bridge ui</code>, or paste the token from the file next to your config.</p>
+                <p>Start the app normally, or paste the token from the file next to your config.</p>
               </div>
             </header>
             <form class="token-form" id="token-form">
@@ -62,6 +62,7 @@
           <section class="card" aria-labelledby="provider-title">
             <header class="card-header">
               <div>
+                <span class="eyebrow">Step 1</span>
                 <h3 id="provider-title">Provider</h3>
                 <p>Connect any OpenAI-compatible API.</p>
               </div>
@@ -84,6 +85,7 @@
                   <button class="ghost" id="toggle-key" type="button" aria-label="Show API key">Show</button>
                 </span>
                 <small>Leave blank to reuse a saved key. Keys stay on this machine at <code id="auth-path">~/.codex-bridge/auth.json</code>.</small>
+                <small class="key-source" id="key-source" hidden></small>
               </label>
               <div class="row">
                 <label class="field compact">
@@ -110,6 +112,7 @@
           <section class="card" aria-labelledby="models-title">
             <header class="card-header">
               <div>
+                <span class="eyebrow">Step 2</span>
                 <h3 id="models-title">Models</h3>
                 <p id="models-subtitle">Fetch a provider to see what it offers.</p>
               </div>
@@ -129,6 +132,7 @@
           <section class="card" aria-labelledby="configured-title">
             <header class="card-header">
               <div>
+                <span class="eyebrow">Step 3</span>
                 <h3 id="configured-title">Configured models</h3>
                 <p>Available in Codex's <code>/model</code> picker after sync.</p>
               </div>
@@ -168,7 +172,7 @@
               <input id="listen-input" placeholder="127.0.0.1:8787" spellcheck="false">
             </label>
             <button class="secondary wide" id="save-proxy" type="button">Save and restart</button>
-            <p class="hint">Restarting keeps your settings. If you change the address, reopen the UI with <code>codex-bridge ui</code>.</p>
+            <p class="hint">Restarting keeps your settings. If you change the address, reopen the app to reconnect.</p>
           </section>
 
           <section class="card" aria-labelledby="run-title">

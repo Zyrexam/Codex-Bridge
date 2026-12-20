@@ -101,8 +101,14 @@ export async function handleUiApi(settingsPath: string, request: IncomingMessage
     }
     if (url.pathname === '/ui/api/sync' && request.method === 'POST') {
       const body = await readJson(request, 1 << 20);
-      await syncCodex(settingsPath, loadSettings(settingsPath), body.force === true);
-      send(response, 200, { ok: true });
+      const force = body.force === true;
+      await syncCodex(settingsPath, loadSettings(settingsPath), force);
+      send(response, 200, {
+        ok: true,
+        hint: force
+          ? 'Codex server restarted. Reopen Codex to see the new model list.'
+          : 'Codex keeps its current model list until you reopen it or use Sync and restart Codex.'
+      });
       return;
     }
     if (url.pathname === '/ui/api/unsync' && request.method === 'POST') {

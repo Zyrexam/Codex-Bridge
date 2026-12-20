@@ -521,8 +521,9 @@ async function syncCodex(force) {
   const button = force ? byId('sync-force') : byId('sync');
   busy(button, true, force ? 'Restarting…' : 'Syncing…');
   try {
-    await api('/ui/api/sync', { method: 'POST', body: JSON.stringify({ force }) });
+    const result = await api('/ui/api/sync', { method: 'POST', body: JSON.stringify({ force }) });
     toast(force ? 'Codex synced and restarted' : 'Codex synced');
+    if (result.hint) toast(result.hint, 'info');
     await loadState();
   } catch (error) {
     toast(error.message, 'error');

@@ -21,6 +21,20 @@ codex-bridge is a desktop app and command-line tool built around a local proxy. 
 
 ## Install
 
+Download the latest release from [Releases](https://github.com/Zyrexam/Codex-Bridge/releases):
+
+- Windows: `codex-bridge Setup <version>.exe`
+- macOS: `codex-bridge-<version>.dmg`
+- Linux: `codex-bridge-<version>.AppImage`
+
+The packaged app includes its runtime, so no Node.js or repo checkout is needed. Codex CLI must still be on `PATH`.
+
+The builds are not code-signed yet. On Windows, choose **More info → Run anyway** in the SmartScreen prompt. On macOS, right-click the app and choose **Open** the first time.
+
+Pushing a version tag (`v0.1.0`) runs the release workflow, which tests, packages every platform, and uploads the installers to a draft GitHub release. Publish the draft to ship it.
+
+### From source
+
 ```sh
 pnpm install
 pnpm build

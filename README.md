@@ -43,8 +43,8 @@ npm install -g .
 
 Start the desktop app. It opens the bridge window and stays available in the system tray. In the window:
 
-1. Choose a provider, or paste a base URL. Enter an API key, then fetch the models that key can use.
-2. Add the models you want and adjust their settings if needed.
+1. Choose a provider, or paste a base URL. Enter an API key (or leave it blank to reuse a saved one), then fetch the models that key can use.
+2. Add the models you want. Each model keeps the context window the provider reports for it, and you can adjust any setting afterwards.
 3. Sync to Codex.
 
 Then run `codex`, open `/model`, and pick an external model.
@@ -59,13 +59,15 @@ The desktop window is the main interface.
 
 | Area | What you can do |
 | --- | --- |
-| Provider | Choose a built-in provider or a custom base URL, save an API key, fetch that key's model list, forget a saved key |
-| Models | Add selected models, filter the list, choose the API type and context window |
-| Configured models | Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters. Remove a model |
+| Provider | Choose a built-in provider or a custom base URL, save an API key, fetch that key's model list, reuse a saved key by provider name, forget a saved key |
+| Models | Add selected models, filter the list, choose the API type and fallback context window |
+| Configured models | See each model's provider and key source. Edit an alias, upstream ID, base URL, API type, context window, vision support, reasoning efforts, dropped parameters, and extra request parameters. Remove a model |
 | Status | Sync or unsync Codex, restart the shared Codex server |
 | Proxy | Change the listen address and restart the proxy |
 
 The provider picker covers common gateways, model providers, and local servers. Choose **Custom** to enter any other OpenAI-compatible URL.
+
+One key is stored per provider endpoint. The app shows which saved key a fetch will use, and every model from that provider reuses it - you never paste the same key twice. When a provider reports context sizes in its model list, each added model keeps its own window; the Context window field is only the fallback.
 
 The desktop app supplies the local token to its window. The token lives in a file next to your config, for example `%APPDATA%\codex-bridge\config.yaml.token` on Windows or `~/.config/codex-bridge/config.yaml.token` on Linux.
 

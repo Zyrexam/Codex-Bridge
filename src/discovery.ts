@@ -3,7 +3,12 @@ import { JsonRecord, list, record, text } from './json.js';
 import { findProvider } from './providers.js';
 import { endpointURL, providerRoot } from './settings.js';
 
-export async function discoverModels(baseUrl: string, apiKey: string, providerId = ''): Promise<string[]> {
+export interface DiscoveredModel {
+  id: string;
+  context_window?: number;
+}
+
+export async function discoverModels(baseUrl: string, apiKey: string, providerId = ''): Promise<DiscoveredModel[]> {
   const provider = providerId === '' ? undefined : findProvider(providerId);
   const request = { baseUrl, apiKey };
   const url = provider === undefined ? endpointURL(providerRoot(baseUrl), '/models') : provider.modelsUrl(request);
@@ -29,13 +34,22 @@ export async function discoverModels(baseUrl: string, apiKey: string, providerId
   }
   const document = record(payload);
   const entries = Array.isArray(document.data) ? list(document.data) : list(document.models);
-  const ids = new Set<string>();
+  const found = new Map<string, DiscoveredModel>();
   for (const entry of entries) {
-    const id = typeof entry === 'string' ? entry : modelId(record(entry));
-    if (id !== '') ids.add(id);
+    if (typeof entry === 'string') {
+      if (entry !== '' && !found.has(entry)) found.set(entry, { id: entry });
+      continue;
+    }
+    const model = record(entry);
+    const id = modelId(model);
+    if (id === '') continue;
+    const known = found.get(id);
+    const context = contextWindow(model);
+    if (known === undefined) found.set(id, context === undefined ? { id } : { id, context_window: context });
+    else if (context !== undefined) known.context_window = context;
   }
-  if (ids.size === 0) throw new Error('provider returned no models');
-  return [...ids].sort();
+  if (found.size === 0) throw new Error('provider returned no models');
+  return [...found.values()].sort((left, right) => left.id.localeCompare(right.id));
 }
 
 function modelId(entry: JsonRecord): string {
@@ -44,4 +58,19 @@ function modelId(entry: JsonRecord): string {
     if (value !== '') return value;
   }
   return '';
+}
+
+function contextWindow(entry: JsonRecord): number | undefined {
+  const candidates = [
+    entry.context_length,
+    record(entry.top_provider).context_length,
+    entry.context_window,
+    entry.max_context_window,
+    entry.max_model_len,
+    entry.max_input_tokens
+  ];
+  for (const value of candidates) {
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 1024) return value;
+  }
+  return undefined;
 }

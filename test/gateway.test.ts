@@ -160,7 +160,7 @@ test('discovers models, saves keys, and edits configuration through the UI API',
     response.writeHead(200, { 'Content-Type': 'application/json' });
     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
     if (request.method === 'GET' && pathname === '/v1/models') {
-      response.end(JSON.stringify({ data: [{ id: 'alpha' }, { id: 'beta' }] }));
+      response.end(JSON.stringify({ data: [{ id: 'alpha', context_length: 131072 }, { id: 'beta' }] }));
       return;
     }
     response.end(JSON.stringify({ ok: true }));
@@ -175,22 +175,23 @@ test('discovers models, saves keys, and edits configuration through the UI API',
       headers,
       body: JSON.stringify({ base_url: baseUrl, api_key: 'provider-key' })
     });
-    assert.deepEqual((await discover.json()) as unknown, { models: ['alpha', 'beta'] });
+    assert.deepEqual((await discover.json()) as unknown, { models: [{ id: 'alpha', context_window: 131072 }, { id: 'beta' }] });
 
     const add = await fetch(`${bridge.url}/ui/api/models`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ base_url: baseUrl, api_key: 'provider-key', api: 'chat', models: ['alpha', 'beta'] })
+      body: JSON.stringify({ base_url: baseUrl, api_key: 'provider-key', api: 'chat', models: [{ id: 'alpha', context_window: 131072 }, 'beta'] })
     });
     assert.deepEqual((await add.json()) as unknown, { ok: true, added: 2 });
     assert.match(readFileSync(bridge.settingsPath, 'utf8'), /alpha/);
+    assert.match(readFileSync(bridge.settingsPath, 'utf8'), /context_window: 131072/);
     assert.equal(storedApiKey(baseUrl), 'provider-key');
 
     const passthrough = await fetch(`${bridge.url}/v1/models?model=test-chat`, {
       headers: { 'X-Codex-Bridge-Token': TOKEN }
     });
     assert.equal(passthrough.status, 200);
-    assert.deepEqual((await passthrough.json()) as unknown, { data: [{ id: 'alpha' }, { id: 'beta' }] });
+    assert.deepEqual((await passthrough.json()) as unknown, { data: [{ id: 'alpha', context_length: 131072 }, { id: 'beta' }] });
 
     const edit = await fetch(`${bridge.url}/ui/api/models?name=alpha`, {
       method: 'PATCH',

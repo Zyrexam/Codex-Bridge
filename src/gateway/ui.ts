@@ -200,18 +200,21 @@ function addModels(settingsPath: string, body: JsonRecord): number {
   const existing = new Set(settings.models.map((model) => `${model.base_url}\u0000${model.model}`));
   let added = 0;
   for (const raw of requested) {
-    const id = text(raw).trim();
+    const entry: JsonRecord = isRecord(raw) ? raw : { id: raw };
+    const id = text(entry.id).trim();
     if (id === '' || existing.has(`${baseUrl}\u0000${id}`)) continue;
     const alias = uniqueAlias(id, names);
     names.add(alias);
     existing.add(`${baseUrl}\u0000${id}`);
+    const ownContext = entry.context_window;
     settings.models.push({
       name: alias,
       model: id,
       base_url: baseUrl,
       api,
       unknown_endpoints: 'auto',
-      context_window: contextWindow,
+      context_window:
+        typeof ownContext === 'number' && Number.isInteger(ownContext) && ownContext >= 1024 ? ownContext : contextWindow,
       vision: false
     });
     added += 1;

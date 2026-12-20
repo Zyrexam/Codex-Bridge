@@ -16,6 +16,13 @@ test('translates a text conversation', () => {
   ]);
 });
 
+test('omits reasoning effort when Codex disables reasoning', () => {
+  const disabled = translateRequest({ model: 'm', input: [], reasoning: { effort: 'none' } });
+  assert.equal('reasoning_effort' in disabled.upstream, false);
+  const enabled = translateRequest({ model: 'm', input: [], reasoning: { effort: 'high' } });
+  assert.equal(enabled.upstream.reasoning_effort, 'high');
+});
+
 test('maps tools and keeps aliases stable', () => {
   const { registry, upstream } = translateRequest({
     model: 'm',

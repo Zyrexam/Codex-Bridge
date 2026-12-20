@@ -270,7 +270,7 @@ export function translateRequest(request: JsonRecord): { upstream: JsonRecord; r
   }
   if ('max_output_tokens' in request) upstream.max_tokens = request.max_output_tokens;
   const effort = text(record(request.reasoning).effort);
-  if (effort !== '') upstream.reasoning_effort = effort;
+  if (effort !== '' && effort !== 'none') upstream.reasoning_effort = effort;
   if ('tool_choice' in request) {
     const choice = request.tool_choice;
     if (tools.length === 0) {

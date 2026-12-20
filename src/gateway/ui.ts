@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { syncCodex, unsyncCodex } from '../codex/configuration.js';
+import { codexProviderMatches, syncCodex, unsyncCodex } from '../codex/configuration.js';
 import { codexConfigPath } from '../codex/paths.js';
 import { authPath, knownProviderUrls, removeApiKey, saveApiKey, storedApiKey } from '../credentials.js';
 import { discoverModels } from '../discovery.js';
@@ -146,7 +146,7 @@ async function state(settingsPath: string): Promise<JsonRecord> {
     listen: settings.listen,
     config_path: settingsPath,
     auth_path: authPath(),
-    codex: codexState(),
+    codex: codexState(settingsPath, settings),
     providers: knownProviderUrls(),
     presets: PROVIDER_PRESETS.map((provider) => ({
       id: provider.id,
@@ -178,17 +178,8 @@ function credentialSource(model: ModelSettings): string {
   return storedApiKey(model.base_url) === '' ? 'none' : 'auth';
 }
 
-function codexState(): JsonRecord {
-  const configPath = codexConfigPath();
-  try {
-    const raw = readFileSync(configPath, 'utf8');
-    return {
-      config_path: configPath,
-      synced: raw.includes('model_provider = "codex-bridge"') && raw.includes('[model_providers.codex-bridge]')
-    };
-  } catch {
-    return { config_path: configPath, synced: false };
-  }
+function codexState(settingsPath: string, settings: BridgeSettings): JsonRecord {
+  return { config_path: codexConfigPath(), synced: codexProviderMatches(settingsPath, settings) };
 }
 
 function addModels(settingsPath: string, body: JsonRecord): number {

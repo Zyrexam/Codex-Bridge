@@ -61,6 +61,23 @@ export function removeRootStrings(source: string, keys: Set<string>): { text: st
   return { text: kept.join(eol), values };
 }
 
+export function codexProviderMatches(settingsPath: string, settings: BridgeSettings): boolean {
+  const target = codexConfigPath();
+  let config: JsonRecord;
+  try {
+    config = parseConfig(readFileSync(target, 'utf8'));
+  } catch {
+    return false;
+  }
+  let token: string;
+  try {
+    token = readFileSync(`${settingsPath}.token`, 'utf8');
+  } catch {
+    return false;
+  }
+  return config.model_provider === 'codex-bridge' && isDeepStrictEqual(record(config.model_providers)['codex-bridge'], providerSettings(settings, token));
+}
+
 export async function codexConfigStatus(settingsPath: string, settings: BridgeSettings): Promise<string> {
   const target = codexConfigPath();
   let raw: string;

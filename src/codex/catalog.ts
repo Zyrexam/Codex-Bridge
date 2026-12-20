@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { errorMessage } from '../errors.js';
@@ -11,9 +11,26 @@ interface CodexResult {
   stderr: string;
 }
 
+// The Codex daemon refuses to detach from a launcher such as cmd.exe, so on Windows
+// prefer the real codex.exe over a shell or .cmd shim when one is on PATH.
+function codexCommand(): { file: string; shell: boolean } {
+  if (process.platform !== 'win32') return { file: 'codex', shell: false };
+  try {
+    const found = execFileSync('where.exe', ['codex'], { encoding: 'utf8' })
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find((line) => line.toLowerCase().endsWith('.exe'));
+    if (found !== undefined) return { file: found, shell: false };
+  } catch {
+    void 0;
+  }
+  return { file: 'codex', shell: true };
+}
+
 export function runCodex(args: string[], timeoutMs = 30_000): Promise<CodexResult> {
+  const { file, shell } = codexCommand();
   return new Promise((resolve, reject) => {
-    const child = spawn('codex', args, { shell: process.platform === 'win32', windowsHide: true });
+    const child = spawn(file, args, { shell, windowsHide: true });
     let stdout = '';
     let stderr = '';
     child.stdout?.on('data', (chunk: Buffer) => {
